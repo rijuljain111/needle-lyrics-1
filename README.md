@@ -44,9 +44,12 @@ When cover art loads, an offscreen `48×48` `<canvas>` samples pixels, skips nea
 
 ---
 
-## Run Locally (Windows Live Spotify Free / JioSaavn Sync)
+## Run Locally (Windows Live Spotify Desktop / JioSaavn Sync)
 
-Double-click **`Start-Needle.bat`** (or run `node server.mjs` inside `D:\Coding\needle-lyrics`), open `http://127.0.0.1:4720`, press **`F`** for fullscreen, and play any song in Spotify Free or JioSaavn.
+- **Open frameless desktop window:** Double-click **`Open-Needle-Window.bat`** (or the **Needle Lyrics** Desktop shortcut). It ensures the silent watcher is running and opens a borderless Chrome/Edge app window (`--app=http://127.0.0.1:4720`).
+- **Auto-launch on desktop music play:** Run **`Start-Needle-Silent.vbs`** (or place a shortcut to it in Windows Startup). Whenever **Spotify Desktop**, **JioSaavn**, **Apple Music**, **YouTube Music**, or **VLC** starts playing a track, Needle automatically opens the frameless lyrics window (zero console window, 15s anti-spam cooldown, skipped if already open).
+- **Stop background watcher:** Double-click **`Stop-Needle.bat`**.
+- **Disable auto-open only:** Pass `--no-auto-open` or set `AUTO_OPEN_ON_PLAY=0`.
 
 **Environment Variables:** None required. Zero API keys, zero `node_modules`.
 

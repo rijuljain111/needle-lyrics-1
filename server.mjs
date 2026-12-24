@@ -11,6 +11,20 @@ const PUBLIC_DIR = path.join(__dirname, "public");
 const WATCHER_SCRIPT = path.join(__dirname, "bridge", "smtc-watcher.ps1");
 const PORT = Number(process.env.PORT || 4720);
 const HOST = "127.0.0.1";
+const APP_URL = `http://${HOST}:${PORT}`;
+
+const AUTO_OPEN_ENABLED =
+  process.platform === "win32" &&
+  process.env.AUTO_OPEN_ON_PLAY !== "0" &&
+  !process.argv.includes("--no-auto-open");
+
+const MUSIC_SOURCES = new Set([
+  "Spotify",
+  "JioSaavn",
+  "Apple Music",
+  "YouTube Music",
+  "VLC",
+]);
 
 const MIME = {
   ".html": "text/html; charset=utf-8",
@@ -37,6 +51,38 @@ let latestState = {
   bridgeOnline: false,
 };
 
+let wasMusicPlaying = false;
+let lastAutoOpenAt = 0;
+
+function findAppBrowser() {
+  const candidates = [
+    "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+    "C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe",
+    "C:\\Program Files\\Microsoft\\Edge\\Application\\msedge.exe",
+  ];
+  return candidates.find((p) => existsSync(p)) || null;
+}
+
+function openFramelessWindow() {
+  const browser = findAppBrowser();
+  if (browser) {
+    const child = spawn(
+      browser,
+      [`--app=${APP_URL}`, "--start-maximized"],
+      { detached: true, stdio: "ignore", windowsHide: false }
+    );
+    child.unref();
+    return;
+  }
+  const fallback = spawn("cmd.exe", ["/c", "start", "", APP_URL], {
+    detached: true,
+    stdio: "ignore",
+    windowsHide: true,
+  });
+  fallback.unref();
+}
+
 const sseClients = new Set();
 
 function broadcast(state) {
@@ -48,6 +94,27 @@ function broadcast(state) {
       sseClients.delete(res);
     }
   }
+}
+
+function maybeAutoOpen(state) {
+  const isMusicPlaying =
+    Boolean(state.hasActiveSession) &&
+    state.status === "Playing" &&
+    Boolean(state.title) &&
+    MUSIC_SOURCES.has(state.source);
+
+  if (
+    AUTO_OPEN_ENABLED &&
+    isMusicPlaying &&
+    !wasMusicPlaying &&
+    sseClients.size === 0 &&
+    Date.now() - lastAutoOpenAt > 15_000
+  ) {
+    lastAutoOpenAt = Date.now();
+    console.log(`[Needle] ${state.source} started playing "${state.title}" — opening lyrics window.`);
+    openFramelessWindow();
+  }
+  wasMusicPlaying = isMusicPlaying;
 }
 
 // Start Windows SMTC Watcher
@@ -90,6 +157,7 @@ function startWatcher() {
           artworkDataUrl: artworkDataUrl || null,
           bridgeOnline: true,
         };
+        maybeAutoOpen(latestState);
         broadcast(latestState);
       } catch {
         // ignore malformed chunk
@@ -142,7 +210,7 @@ function sendJson(res, status, data) {
 }
 
 const server = createServer(async (req, res) => {
-  const reqUrl = new URL(req.url || "/", `http://${HOST}:${PORT}`);
+  const reqUrl = new URL(req.url || "/", APP_URL);
   const pathname = reqUrl.pathname;
 
   if (pathname === "/api/events") {
@@ -234,8 +302,18 @@ function cleanup() {
 process.on("SIGINT", cleanup);
 process.on("SIGTERM", cleanup);
 
-startWatcher();
+server.on("error", (err) => {
+  if (err && err.code === "EADDRINUSE") {
+    console.log(`[Needle] Already running at ${APP_URL}. Exiting duplicate instance.`);
+    process.exit(0);
+  }
+  console.error("[Needle] Server error:", err);
+  process.exit(1);
+});
+
 server.listen(PORT, HOST, () => {
-  console.log(`\n  Needle Live Lyrics running at: http://${HOST}:${PORT}`);
-  console.log(`  Listening to Windows SMTC (Spotify Free, JioSaavn, YouTube Music, Apple Music, VLC)...\n`);
+  startWatcher();
+  console.log(`\n  Needle Live Lyrics running at: ${APP_URL}`);
+  console.log(`  Auto-open on desktop music play: ${AUTO_OPEN_ENABLED ? "ON" : "OFF"}`);
+  console.log(`  Listening to Windows SMTC (Spotify Desktop, JioSaavn, YouTube Music, Apple Music, VLC)...\n`);
 });

@@ -55,21 +55,33 @@ function Read-ThumbnailDataUrl($thumbRef) {
     }
 }
 
+function Is-MusicApp([string]$aumid) {
+    if ([string]::IsNullOrWhiteSpace($aumid)) { return $false }
+    $low = $aumid.ToLowerInvariant()
+    return ($low -like '*spotify*' -or $low -like '*jiosaavn*' -or $low -like '*saavn*' -or $low -like '*applemusic*' -or $low -like '*itunes*' -or $low -like '*youtubemusic*' -or $low -like '*vlc*' -or $low -like '*tidal*' -or $low -like '*deezer*')
+}
+
 function Pick-BestSession($manager) {
     try {
         $sessions = $manager.GetSessions()
-        $playing = $null
+        $playingMusic = $null
+        $playingOther = $null
         $fallback = $null
         foreach ($s in $sessions) {
             if ($null -eq $s) { continue }
             $pb = $s.GetPlaybackInfo()
-            if ($null -ne $pb -and $pb.PlaybackStatus.ToString() -eq 'Playing') {
-                $playing = $s
-                break
+            $isPlaying = ($null -ne $pb -and $pb.PlaybackStatus.ToString() -eq 'Playing')
+            if ($isPlaying) {
+                if (Is-MusicApp ([string]$s.SourceAppUserModelId)) {
+                    $playingMusic = $s
+                    break
+                }
+                if ($null -eq $playingOther) { $playingOther = $s }
             }
             if ($null -eq $fallback) { $fallback = $s }
         }
-        if ($null -ne $playing) { return $playing }
+        if ($null -ne $playingMusic) { return $playingMusic }
+        if ($null -ne $playingOther) { return $playingOther }
         $cur = $manager.GetCurrentSession()
         if ($null -ne $cur) { return $cur }
         return $fallback
