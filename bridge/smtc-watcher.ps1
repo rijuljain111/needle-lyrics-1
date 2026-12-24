@@ -6,7 +6,9 @@ $ErrorActionPreference = 'SilentlyContinue'
 
 Add-Type -AssemblyName System.Runtime.WindowsRuntime
 [Windows.Media.Control.GlobalSystemMediaTransportControlsSessionManager, Windows.Media.Control, ContentType = WindowsRuntime] | Out-Null
+[Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties, Windows.Media.Control, ContentType = WindowsRuntime] | Out-Null
 [Windows.Storage.Streams.DataReader, Windows.Storage.Streams, ContentType = WindowsRuntime] | Out-Null
+[Windows.Storage.Streams.IRandomAccessStreamWithContentType, Windows.Storage.Streams, ContentType = WindowsRuntime] | Out-Null
 
 $asTaskGeneric = ([System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
     $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1'
@@ -51,6 +53,7 @@ function Read-ThumbnailDataUrl($thumbRef) {
         $stream.Dispose()
         return "data:$contentType;base64,$b64"
     } catch {
+        [Console]::Error.WriteLine("THUMB_ERR: $($_.Exception.Message)")
         return $null
     }
 }
@@ -86,6 +89,7 @@ function Pick-BestSession($manager) {
         if ($null -ne $cur) { return $cur }
         return $fallback
     } catch {
+        [Console]::Error.WriteLine("PICK_ERR: $($_.Exception.Message)")
         return $null
     }
 }
@@ -135,7 +139,9 @@ while ($true) {
                     $ticks = $ms * 10000
                     [void](AwaitOp ($session.TryChangePlaybackPositionAsync($ticks)) ([bool]))
                 }
-            } catch {}
+            } catch {
+                [Console]::Error.WriteLine("CMD_ERR: $($_.Exception.Message)")
+            }
         }
     }
 
@@ -165,7 +171,7 @@ while ($true) {
         }
     } else {
         try {
-            $props = AwaitOp ($session.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsMediaProperties])
+            $props = AwaitOp ($session.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties])
             $pb = $session.GetPlaybackInfo()
             $tl = $session.GetTimelineProperties()
             $aumid = [string]$session.SourceAppUserModelId
@@ -213,7 +219,9 @@ while ($true) {
                 [Console]::Out.Flush()
                 $lastPayloadHash = $sig
             }
-        } catch {}
+        } catch {
+            [Console]::Error.WriteLine("POLL_ERR: $($_.Exception.Message)")
+        }
     }
 
     $pollCount++
