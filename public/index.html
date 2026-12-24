@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Needle Live — Kinetic Lyrics Visualizer</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body class="mode-player border-on">
+    <!-- Ambient multi-layer backdrop -->
+    <div class="bg-stage" aria-hidden="true">
+      <div class="bg-gradient" id="bgGradient"></div>
+      <div class="bg-portrait" id="bgPortrait"></div>
+      <div class="bg-vignette"></div>
+      <canvas id="atmosphereCanvas"></canvas>
+    </div>
+
+    <!-- Luminous white perimeter frame (like the reel) -->
+    <div class="screen-glow-border" aria-hidden="true"></div>
+
+    <!-- Subtle top-left connection status (auto-hides on idle) -->
+    <div class="top-chrome chrome-fade">
+      <div class="status-pill" id="statusPill">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Listening for Spotify / JioSaavn…</span>
+      </div>
+
+      <div class="top-actions">
+        <button class="icon-chip" id="searchOpenBtn" title="Search / Preview song (/)" aria-label="Search song">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="7" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <span>Search</span>
+        </button>
+        <button class="icon-chip" id="borderToggleBtn" title="Toggle glowing border (B)" aria-label="Toggle glowing border">
+          <span>Border</span>
+        </button>
+        <button class="icon-chip" id="fullscreenBtn" title="Fullscreen (F)" aria-label="Fullscreen">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Main display container -->
+    <main class="stage">
+      <!-- Lock-screen thin clock header -->
+      <header class="clock-header">
+        <div class="clock-date" id="clockDate">Thu 24 Dec</div>
+        <div class="clock-time" id="clockTime">21:30</div>
+      </header>
+
+      <!-- MODE 1: Mini-Player View (Album cover + frosted glass card) -->
+      <section class="player-view" id="playerView">
+        <div class="cover-frame">
+          <img id="coverArtLarge" alt="Album art" class="cover-art hidden" />
+          <div class="cover-placeholder" id="coverPlaceholder">
+            <svg viewBox="0 0 24 24" width="52" height="52" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 18V5l12-2v13" />
+              <circle cx="6" cy="18" r="3" />
+              <circle cx="18" cy="16" r="3" />
+            </svg>
+          </div>
+        </div>
+
+        <div class="glass-player">
+          <div class="track-meta">
+            <div class="track-title" id="trackTitle">Play something on Spotify or JioSaavn</div>
+            <div class="track-artist" id="trackArtist">Or preview a song instantly with Search / Demo</div>
+          </div>
+
+          <div class="progress-wrap">
+            <span class="time-label" id="timeElapsed">0:00</span>
+            <div class="progress-bar" id="progressBar" role="slider" aria-label="Playback position" tabindex="0">
+              <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <span class="time-label" id="timeDuration">0:00</span>
+          </div>
+
+          <div class="controls-row">
+            <button class="ctrl-btn subtle" id="demoAttentionBtn" title="Preview Attention (S)" aria-label="Preview Attention">
+              <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2" />
+              </svg>
+            </button>
+            <button class="ctrl-btn" id="prevBtn" title="Previous (Left arrow)" aria-label="Previous track">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
+              </svg>
+            </button>
+            <button class="ctrl-btn play-btn" id="playPauseBtn" title="Play / Pause (Space)" aria-label="Play or pause">
+              <svg id="playIcon" viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                <path d="M8 5v14l11-7z" />
+              </svg>
+              <svg id="pauseIcon" class="hidden" viewBox="0 0 24 24" width="22" height="22" fill="currentColor">
+                <path d="M6 5h4v14H6zm8 0h4v14h-4z" />
+              </svg>
+            </button>
+            <button class="ctrl-btn" id="nextBtn" title="Next (Right arrow)" aria-label="Next track">
+              <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor">
+                <path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z" />
+              </svg>
+            </button>
+            <button class="ctrl-btn subtle" id="modeSwitchInlineBtn" title="Kinetic Lyrics (L)" aria-label="Open kinetic lyrics">
+              <span class="aa-mini">Aa</span>
+            </button>
+          </div>
+        </div>
+
+        <button class="quick-demo-pill" id="idleDemoBtn">
+          Try Live Preview: Charlie Puth — Attention
+        </button>
+      </section>
+
+      <!-- MODE 2: Full-Screen Kinetic Lyrics View -->
+      <section class="lyrics-view" id="lyricsView" aria-live="polite">
+        <div class="lyric-prev" id="lyricPrev"></div>
+        <div class="lyric-cluster" id="lyricCluster">
+          <div class="lyric-idle">Play any song in Spotify Free or JioSaavn…</div>
+        </div>
+        <div class="lyric-next" id="lyricNext"></div>
+      </section>
+    </main>
+
+    <!-- Bottom-right tiny album art badge + Aa toggle (signature reel UI) -->
+    <div class="corner-dock">
+      <div class="mini-art-badge hidden" id="miniArtBadge" title="Return to mini-player">
+        <img id="coverArtMini" alt="Current album thumbnail" />
+      </div>
+      <button class="aa-toggle" id="aaToggleBtn" title="Switch Player / Kinetic Lyrics (L)" aria-label="Toggle lyrics mode">
+        Aa
+      </button>
+    </div>
+
+    <!-- Bottom-left tiny keyboard hint (auto-hides) -->
+    <div class="shortcut-hint chrome-fade">
+      <span><kbd>Space</kbd> Play</span>
+      <span><kbd>L</kbd> Lyrics</span>
+      <span><kbd>F</kbd> Fullscreen</span>
+      <span><kbd>B</kbd> Glow</span>
+      <span><kbd>/</kbd> Search</span>
+    </div>
+
+    <!-- Song Search / Preview Modal -->
+    <div class="modal-backdrop hidden" id="searchModal" role="dialog" aria-modal="true" aria-label="Search songs with synced lyrics">
+      <div class="modal-card">
+        <div class="modal-head">
+          <h2>Search &amp; Preview Any Song</h2>
+          <button class="icon-chip" id="searchCloseBtn" aria-label="Close search">Esc</button>
+        </div>
+        <form id="searchForm" class="search-form">
+          <input
+            type="text"
+            id="searchInput"
+            placeholder="e.g. Attention Charlie Puth, Kesariya, Blinding Lights…"
+            autocomplete="off"
+          />
+          <button type="submit" class="search-submit">Search</button>
+        </form>
+        <p class="search-note">
+          Uses free LRCLIB synced lyrics + HD album art. Start playing on <strong>Spotify Free</strong> or <strong>JioSaavn</strong> anytime and live sync takes over automatically.
+        </p>
+        <div class="search-results" id="searchResults"></div>
+      </div>
+    </div>
+
+    <script src="/app.js"></script>
+  </body>
+</html>
