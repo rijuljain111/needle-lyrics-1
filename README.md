@@ -46,10 +46,10 @@ When cover art loads, an offscreen `48×48` `<canvas>` samples pixels, skips nea
 
 ## Run Locally (Windows Live Spotify Desktop / JioSaavn Sync)
 
-- **Open frameless desktop window:** Double-click **`Open-Needle-Window.bat`** (or the **Needle Lyrics** Desktop shortcut). It ensures the silent watcher is running and opens a borderless Chrome/Edge app window (`--app=http://127.0.0.1:4720`).
-- **Auto-launch on desktop music play:** Run **`Start-Needle-Silent.vbs`** (or place a shortcut to it in Windows Startup). Whenever **Spotify Desktop**, **JioSaavn**, **Apple Music**, **YouTube Music**, or **VLC** starts playing a track, Needle automatically opens the frameless lyrics window (zero console window, 15s anti-spam cooldown, skipped if already open).
-- **Stop background watcher:** Double-click **`Stop-Needle.bat`**.
-- **Disable auto-open only:** Pass `--no-auto-open` or set `AUTO_OPEN_ON_PLAY=0`.
+- **Manual launch only:** Double-click **`Needle Lyrics`** on your Desktop (or **`Open-Needle-Window.bat`**). It starts the local watcher silently and opens a borderless Chrome/Edge app window (`--app=http://127.0.0.1:4720`).
+- **Auto-closes cleanly:** Does **not** run at Windows startup and will **not** reopen on its own. Once you close the Needle window, the background server and SMTC watcher shut themselves down automatically after 30 seconds.
+- **Stop immediately:** Double-click **`Stop-Needle.bat`**.
+- **Optional opt-in flags:** Pass `--auto-open` (or `AUTO_OPEN_ON_PLAY=1`) to re-enable auto-open on music play, or `--keep-alive` to keep the server running after closing the window.
 
 **Environment Variables:** None required. Zero API keys, zero `node_modules`.
 

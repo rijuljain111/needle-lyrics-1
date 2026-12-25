@@ -15,8 +15,11 @@ const APP_URL = `http://${HOST}:${PORT}`;
 
 const AUTO_OPEN_ENABLED =
   process.platform === "win32" &&
-  process.env.AUTO_OPEN_ON_PLAY !== "0" &&
-  !process.argv.includes("--no-auto-open");
+  (process.env.AUTO_OPEN_ON_PLAY === "1" ||
+    process.argv.includes("--auto-open"));
+
+const EXIT_WHEN_CLOSED =
+  process.env.KEEP_ALIVE !== "1" && !process.argv.includes("--keep-alive");
 
 const MUSIC_SOURCES = new Set([
   "Spotify",
@@ -84,6 +87,26 @@ function openFramelessWindow() {
 }
 
 const sseClients = new Set();
+let hadSseClient = false;
+let idleShutdownTimer = null;
+
+function cancelIdleShutdown() {
+  if (idleShutdownTimer) {
+    clearTimeout(idleShutdownTimer);
+    idleShutdownTimer = null;
+  }
+}
+
+function scheduleIdleShutdown() {
+  if (!EXIT_WHEN_CLOSED || !hadSseClient || sseClients.size > 0) return;
+  cancelIdleShutdown();
+  idleShutdownTimer = setTimeout(() => {
+    if (sseClients.size === 0) {
+      console.log("[Needle] Window closed — stopping background server and SMTC watcher.");
+      cleanup();
+    }
+  }, 30_000);
+}
 
 function broadcast(state) {
   const payload = `data: ${JSON.stringify(state)}\n\n`;
@@ -220,8 +243,13 @@ const server = createServer(async (req, res) => {
       Connection: "keep-alive",
     });
     res.write(`data: ${JSON.stringify(latestState)}\n\n`);
+    hadSseClient = true;
+    cancelIdleShutdown();
     sseClients.add(res);
-    req.on("close", () => sseClients.delete(res));
+    req.on("close", () => {
+      sseClients.delete(res);
+      if (sseClients.size === 0) scheduleIdleShutdown();
+    });
     return;
   }
 
