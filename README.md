@@ -3,7 +3,7 @@
 [![Live App](https://img.shields.io/badge/Live%20Web%20Preview-needle--lyrics--1.vercel.app-f43f5e?style=for-the-badge&logo=vercel&logoColor=white)](https://needle-lyrics-1.vercel.app)
 
 > **Live Web Preview:** [https://needle-lyrics-1.vercel.app](https://needle-lyrics-1.vercel.app)
-> **GitHub Repo:** [https://github.com/rijuljain111/needle-lyrics-](https://github.com/rijuljain111/needle-lyrics-)
+> **GitHub Repo:** [https://github.com/rijuljain111/needle-lyrics-1](https://github.com/rijuljain111/needle-lyrics-1)
 
 Zero-dependency, zero-API-key kinetic lyrics & ambient album-art visualizer inspired by the **Needle** macOS app (`needlemacb`).
 
